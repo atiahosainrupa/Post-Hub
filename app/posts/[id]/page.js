@@ -1,190 +1,55 @@
+export const revalidate = 60; 
+
 export default async function Page({ params }) {
-    // 1. Dynamic parameters-ke await korun
-    const resolvedParams = await params;
-    const id = resolvedParams.id;
+    const { id } = await params;
+    const [postRes, commentsRes] = await Promise.all([
+        fetch(`https://dummyjson.com/posts/${id}`, { next: { revalidate: 60 } }),
+        fetch(`https://dummyjson.com/posts/${id}/comments`, { next: { revalidate: 60 } })
+    ]);
 
-    try {
-        // 2. Data fetch kora
-        const [postRes, commentsRes] = await Promise.all([
-            fetch(`https://dummyjson.com/posts/${id}`),
-            fetch(`https://dummyjson.com/posts/${id}/comments`)
-        ]);
+    const post = await postRes.json();
+    const commentsData = await commentsRes.json();
 
-        if (!postRes.ok) {
-            return <div style={styles.error}>Post not found!</div>;
-        }
-
-        const post = await postRes.json();
-        const commentsData = await commentsRes.json();
-        const comments = commentsData.comments;
-
-        return (
-            <div style={styles.container}>
+    return (
+        <div className="min-h-screen bg-slate-50 py-12 px-4">
+            <div className="max-w-3xl mx-auto">
                 {/* Post Card */}
-                <div style={styles.postCard}>
-                    <div style={styles.metaRow}>
-                        <span style={styles.postIdChip}>Post ID: #{post.id}</span>
-                        <span style={styles.views}>👁️ {post.views || 0} views</span>
+                <div className="bg-white p-8 rounded-3xl shadow-lg border border-gray-100 mb-10">
+                    <div className="flex justify-between items-center mb-6">
+                        <span className="bg-green-100 text-green-700 px-4 py-1 rounded-full text-sm font-bold uppercase">
+                            Post ID: #{post.id}
+                        </span>
+                        <span className="text-gray-500 font-medium">👁️ {post.views || 0} views</span>
                     </div>
-                    <h1 style={styles.title}>{post.title}</h1>
-                    <p style={styles.body}>{post.body}</p>
                     
-                    {/* Tags */}
-                    <div style={styles.tagContainer}>
-                        {post.tags?.map((tag, idx) => (
-                            <span key={idx} style={styles.tag}>#{tag}</span>
+                    <h1 className="text-4xl font-extrabold text-gray-900 mb-6">{post.title}</h1>
+                    <p className="text-lg text-gray-700 leading-relaxed mb-8">{post.body}</p>
+                    
+                    <div className="flex flex-wrap gap-2 pt-6 border-t border-gray-100">
+                        {post.tags?.map((tag) => (
+                            <span key={tag} className="px-3 py-1 bg-purple-50 text-purple-600 rounded-lg text-sm font-medium">
+                                #{tag}
+                            </span>
                         ))}
                     </div>
                 </div>
 
                 {/* Comments Section */}
-                <div style={styles.commentSection}>
-                    {/* Ekhane color pure white kora hoyeche jeno dark background-e bhalo dekhay */}
-                    <h2 style={styles.commentHeading}>Comments ({comments.length})</h2>
-                    
-                    {comments.length === 0 ? (
-                        <p style={styles.noComment}>No comments yet on this post.</p>
-                    ) : (
-                        comments.map((comment) => (
-                            <div key={comment.id} style={styles.commentCard}>
-                                <div style={styles.commentHeader}>
-                                    <div style={styles.avatar}>
-                                        {comment.user.username[0].toUpperCase()}
-                                    </div>
-                                    <span style={styles.username}>@{comment.user.username}</span>
+                <div className="space-y-6">
+                    <h2 className="text-2xl font-bold text-gray-800">Comments ({commentsData.comments.length})</h2>
+                    {commentsData.comments.map((comment) => (
+                        <div key={comment.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-10 h-10 bg-indigo-500 text-white rounded-full flex items-center justify-center font-bold">
+                                    {comment.user.username[0].toUpperCase()}
                                 </div>
-                                <p style={styles.commentBody}>{comment.body}</p>
+                                <span className="font-bold text-gray-800">@{comment.user.username}</span>
                             </div>
-                        ))
-                    )}
+                            <p className="text-gray-600 pl-12">{comment.body}</p>
+                        </div>
+                    ))}
                 </div>
             </div>
-        );
-
-    } catch (error) {
-        return <div style={styles.error}>Something went wrong while fetching data.</div>;
-    }
+        </div>
+    );
 }
-
-// Fixed & Improved UI Styles
-const styles = {
-    container: {
-        maxWidth: '750px',
-        margin: '40px auto',
-        padding: '0 20px',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-    },
-    postCard: {
-        backgroundColor: '#ffffff',
-        padding: '35px',
-        borderRadius: '16px',
-        boxShadow: '0 10px 25px rgba(0,0,0,0.3)', // dark theme-e bhalo futbe
-        marginBottom: '45px',
-    },
-    metaRow: {
-        display: 'flex',
-        justifyContent: 'between',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: '20px',
-    },
-    postIdChip: {
-        backgroundColor: '#f0fdf4',
-        color: '#16a34a',
-        padding: '6px 14px',
-        borderRadius: '30px',
-        fontSize: '13px',
-        fontWeight: '600',
-        textTransform: 'uppercase',
-    },
-    views: {
-        fontSize: '14px',
-        color: '#64748b',
-        fontWeight: '500',
-    },
-    title: {
-        fontSize: '34px',
-        fontWeight: '800',
-        lineHeight: '1.3',
-        marginBottom: '18px',
-        color: '#0f172a',
-    },
-    body: {
-        fontSize: '17px',
-        lineHeight: '1.7',
-        color: '#334155',
-    },
-    tagContainer: {
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: '8px',
-        marginTop: '25px',
-    },
-    tag: {
-        backgroundColor: '#f1f5f9',
-        color: '#475569',
-        padding: '6px 14px',
-        borderRadius: '8px',
-        fontSize: '13px',
-        fontWeight: '500',
-    },
-    commentSection: {
-        marginTop: '30px',
-    },
-    commentHeading: {
-        fontSize: '24px',
-        fontWeight: '700',
-        marginBottom: '25px',
-        color: '#ffffff', // FIX: Dark background-e jeno poriskar lekha jay
-        borderBottom: '2px solid #334155', 
-        paddingBottom: '12px',
-    },
-    commentCard: {
-        backgroundColor: '#ffffff', // Pure white card shadow shoho
-        padding: '20px',
-        borderRadius: '12px',
-        marginBottom: '16px',
-        boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-    },
-    commentHeader: {
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px',
-        marginBottom: '12px',
-    },
-    avatar: {
-        width: '36px',
-        height: '36px',
-        backgroundColor: '#7c3aed', // Ektu premium purple color
-        color: '#ffffff',
-        borderRadius: '50%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontWeight: '700',
-        fontSize: '15px',
-    },
-    username: {
-        fontWeight: '600',
-        color: '#1e293b',
-        fontSize: '15px',
-    },
-    commentBody: {
-        fontSize: '15px',
-        color: '#475569',
-        margin: '0',
-        paddingLeft: '48px', // Avatar er sathe align rakhar jonno
-        lineHeight: '1.6',
-    },
-    noComment: {
-        color: '#94a3b8',
-        fontStyle: 'italic',
-        fontSize: '16px',
-    },
-    error: {
-        textAlign: 'center',
-        marginTop: '100px',
-        fontSize: '20px',
-        color: '#ef4444',
-    }
-};

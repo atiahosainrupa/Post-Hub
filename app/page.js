@@ -1,16 +1,14 @@
 import PostGrid from "../components/postGrid";
 
-export const revalidate = 3600;
-
+// fetch-এ যেহেতু revalidate দিয়েছি, তাই এখানে আলাদা করে দেওয়ার প্রয়োজন নেই
 async function getPosts() {
   const res = await fetch("https://dummyjson.com/posts", {
     next: {
-      revalidate: 3600,
+      revalidate: 3600, // ১ ঘণ্টা পর পর আপডেট হবে
     },
   });
 
   const data = await res.json();
-
   return data.posts;
 }
 
